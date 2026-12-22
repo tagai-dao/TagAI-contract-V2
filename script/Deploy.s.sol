@@ -7,8 +7,8 @@ import "../src/nutbox/calculators/HourlyTickCalculator.sol";
 import "../src/pump/IPShare.sol";
 import "../src/pump/Pump.sol";
 import "../src/hook/TagAISwapHook.sol";
-import "../src/mocks/MockCLPoolManager.sol";
-import "../src/mocks/MockVault.sol";
+import "../test/mocks/MockCLPoolManager.sol";
+import "../test/mocks/MockVault.sol";
 import {ICLPoolManager} from "infinity-core/src/pool-cl/interfaces/ICLPoolManager.sol";
 import {IVault} from "infinity-core/src/interfaces/IVault.sol";
 

@@ -2,10 +2,13 @@
 pragma solidity ^0.8.26;
 
 import "forge-std/Script.sol";
-import "../src/nutbox/Committee.sol";
 import "../src/pump/IPShare.sol";
 import "../src/interfaces/ICommunity.sol";
-import "../src/interfaces/IHourlyTickCalculator.sol";
+
+interface ILocalScoreFactory {
+    function stakeLifecycleVersion() external view returns (uint256);
+    function poolOfWorld(address world) external view returns (address);
+}
 
 /**
  * @title Init
@@ -14,16 +17,8 @@ import "../src/interfaces/IHourlyTickCalculator.sol";
  *   PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
  *   forge script script/Init.s.sol:Init --rpc-url http://localhost:8545 --broadcast
  *
- * Steps:
- * 1. Read deployed addresses from deployments/<chainid>/addresses.json
- * 2. Deploy DFXStarScoreStakingFactory and whitelist in Committee
- * 3. Create a test token via Pump.createToken (creates Community + SocialCuration pool)
- * 4. Add DFXStarScoreStaking pool to Community with 100% reward ratio
- * 5. Write initialized addresses to deployments/<chainid>/initialized.json
- *
- * Note: DFXStarScoreStakingFactory is deployed via vm.getCode to avoid ERC20
- * name collision between OpenZeppelin (used by DFXStarScoreStaking) and
- * Solady (used by Token.sol) in the same compilation unit.
+ * run() creates a local token and community. Configure that community, token and
+ * factory in DF before calling addScorePool(address) with the World address.
  */
 contract Init is Script {
     // Config
@@ -31,13 +26,12 @@ contract Init is Script {
     bytes32 constant SALT = bytes32(uint256(1));
 
     function run() external {
+        require(block.chainid == 31337, "Local only");
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         address deployer = vm.addr(deployerPrivateKey);
 
         // Read deployed addresses
         string memory addressesJson = _readAddresses();
-        address committeeAddr = vm.parseJsonAddress(addressesJson, ".Committee");
-        address communityFactoryAddr = vm.parseJsonAddress(addressesJson, ".CommunityFactory");
         address pumpAddr = vm.parseJsonAddress(addressesJson, ".Pump");
         address ipshareAddr = vm.parseJsonAddress(addressesJson, ".IPShare");
         address calculatorAddr = vm.parseJsonAddress(addressesJson, ".HourlyTickCalculator");
@@ -83,26 +77,8 @@ contract Init is Script {
         }
         console.log("SocialCuration Pool:", socialPool);
 
-        // ─── Step 3: Add DFXStarScoreStaking pool with 100% reward ───
-        // Current: SocialCuration has 100% (ratios=[10000])
-        // After: SocialCuration 0%, DFXStarScoreStaking 100% (ratios=[0, 10000])
-
-        // First add DFXStarScoreStaking pool (requires settingsFee=0 in local)
-        uint16[] memory ratios = new uint16[](2);
-        ratios[0] = 0; // SocialCuration gets 0%
-        ratios[1] = 10000; // DFXStarScoreStaking gets 100%
-
-        ICommunity(community).adminAddPool{value: 0}("DFXStar Score Staking", ratios, dfxFactoryAddr, bytes(""));
-
-        // Get DFXStarScoreStaking pool address (index 1)
-        address dfxPool = ICommunity(community).activedPools(1);
-        console.log("DFXStarScoreStaking Pool:", dfxPool);
-
-        // ─── Step 4: Configure DFXStarScoreStakingFactory admin ───
-        // Add deployer as admin so they can call depositFromGame
-        _addAdmin(dfxFactoryAddr, deployer);
-        console.log("DFXStarScoreStakingFactory: added deployer as admin");
-
+        // The community address is only known now. Wait for World consent.
+        address dfxPool = address(0);
         vm.stopBroadcast();
 
         // ─── Write initialized addresses ───
@@ -114,7 +90,7 @@ contract Init is Script {
         console.log("Token:", token);
         console.log("Community:", community);
         console.log("SocialCuration Pool:", socialPool);
-        console.log("DFXStarScoreStaking Pool:", dfxPool);
+        console.log("Configure DF first, then call addScorePool(world).");
         console.log("HourlyTickCalculator:", calculatorAddr);
     }
 
@@ -125,12 +101,31 @@ contract Init is Script {
         return abi.decode(data, (address));
     }
 
-    function _addAdmin(address factory, address admin) internal {
-        (bool success,) = factory.call(abi.encodeWithSignature("addAdmin(address)", admin));
-        require(success, "addAdmin failed");
+    function addScorePool(address world) external returns (address pool) {
+        require(block.chainid == 31337 && world.code.length != 0, "Local World required");
+        string memory json = vm.readFile("deployments/31337/initialized.json");
+        address community = vm.parseJsonAddress(json, ".Community");
+        address factory = vm.parseJsonAddress(json, ".DFXStarScoreStakingFactory");
+        require(vm.parseJsonAddress(json, ".DFXStarScoreStakingPool") == address(0), "Pool already recorded");
+        require(ILocalScoreFactory(factory).stakeLifecycleVersion() == 3, "Factory v3 required");
+
+        // Local fixture has exactly one existing SocialCuration pool.
+        uint16[] memory ratios = new uint16[](2);
+        ratios[1] = 10000;
+        vm.startBroadcast(vm.envUint("PRIVATE_KEY"));
+        ICommunity(community).adminAddPool("DFXStar Score Staking", ratios, factory, abi.encode(world));
+        vm.stopBroadcast();
+
+        pool = ILocalScoreFactory(factory).poolOfWorld(world);
+        require(pool.code.length != 0, "Missing score pool");
+        _writeInitialized(
+            factory, vm.parseJsonAddress(json, ".Token"), community, vm.parseJsonAddress(json, ".SocialCurationPool"),
+            pool, vm.parseJsonAddress(json, ".HourlyTickCalculator"), vm.parseJsonAddress(json, ".deployer")
+        );
+        console.log("World owner must now bind score pool:", pool);
     }
 
-    function _readAddresses() internal returns (string memory) {
+    function _readAddresses() internal view returns (string memory) {
         string memory chainIdStr = vm.toString(block.chainid);
         string memory path = string.concat("deployments/", chainIdStr, "/addresses.json");
         return vm.readFile(path);

@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import "forge-std/Test.sol";
+import {DFXFixtureWorld} from "./DFXFixtureWorld.sol";
 import "../../src/nutbox/Committee.sol";
 import "../../src/nutbox/CommunityFactory.sol";
 import "../../src/nutbox/Community.sol";
@@ -42,8 +43,8 @@ contract DFXStarScoreStakingTest is Test {
 
     function setUp() public {
         feeRecipient = makeAddr("feeRecipient");
-        world = makeAddr("world");
-        world2 = makeAddr("world2");
+        world = address(new DFXFixtureWorld());
+        world2 = address(new DFXFixtureWorld());
         user1 = makeAddr("user1");
         user2 = makeAddr("user2");
         injector = makeAddr("injector");
@@ -66,6 +67,9 @@ contract DFXStarScoreStakingTest is Test {
             false, address(token), address(0), bytes(""), address(calculator), bytes("")
         );
         community = Community(payable(communityAddr));
+
+        DFXFixtureWorld(world).configure(address(0), address(token), address(factory), communityAddr);
+        DFXFixtureWorld(world2).configure(address(0), address(token), address(factory), communityAddr);
 
         // meta = abi.encode(world); one World per pool
         uint16[] memory ratios = new uint16[](1);
@@ -234,6 +238,57 @@ contract DFXStarScoreStakingTest is Test {
     }
 
     // ============ createPool meta Tests ============
+
+    function test_factoryAndPoolLifecycleVersions() public view {
+        assertEq(factory.stakeLifecycleVersion(), 3);
+        assertEq(pool.stakeLifecycleVersion(), 2);
+    }
+
+    function _rejectWorld(address candidate, string memory reason) private {
+        uint16[] memory ratios = new uint16[](2);
+        ratios[0] = 10000;
+        vm.expectRevert(bytes(reason));
+        community.adminAddPool("Rejected", ratios, address(factory), abi.encode(candidate));
+        assertEq(factory.poolOfWorld(candidate), address(0));
+    }
+
+    function test_createPool_requiresCompleteWorldRecord() public {
+        _rejectWorld(user2, "World has no code");
+        DFXFixtureWorld fresh = new DFXFixtureWorld();
+        _rejectWorld(address(fresh), "Invalid World config");
+        fresh.setRaw(new bytes(101));
+        _rejectWorld(address(fresh), "Invalid World config");
+        fresh.setRaw(new bytes(103));
+        _rejectWorld(address(fresh), "Invalid World config");
+    }
+
+    function test_createPool_checksEveryAuthorizationField() public {
+        DFXFixtureWorld candidate = DFXFixtureWorld(world2);
+        candidate.configure(address(pool), address(token), address(factory), address(community));
+        _rejectWorld(world2, "World consent missing");
+        candidate.configure(address(0), address(token), address(committee), address(community));
+        _rejectWorld(world2, "World consent missing");
+        candidate.configure(address(0), address(committee), address(factory), address(community));
+        _rejectWorld(world2, "World token mismatch");
+        candidate.configure(address(0), user2, address(factory), address(community));
+        _rejectWorld(world2, "World token mismatch");
+    }
+
+    function test_unapprovedCommunityCannotReserveWorld() public {
+        address other = communityFactory.createCommunity(
+            false, address(token), address(0), bytes(""), address(calculator), bytes("")
+        );
+        uint16[] memory ratios = new uint16[](1);
+        ratios[0] = 10000;
+        vm.expectRevert("World consent missing");
+        Community(payable(other)).adminAddPool("Other", ratios, address(factory), abi.encode(world2));
+        assertEq(factory.poolOfWorld(world2), address(0));
+
+        ratios = new uint16[](2);
+        ratios[0] = 10000;
+        community.adminAddPool("Approved", ratios, address(factory), abi.encode(world2));
+        assertEq(factory.poolOfWorld(world2), community.activedPools(1));
+    }
 
     function test_createPool_revertEmptyMeta() public {
         uint16[] memory ratios = new uint16[](2);
