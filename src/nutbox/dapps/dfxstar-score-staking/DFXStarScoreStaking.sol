@@ -23,6 +23,7 @@ import "./DFXStarScoreStakingFactory.sol";
  * 4. External rewards: users claim injected rewards from this contract
  */
 contract DFXStarScoreStaking is IPool, IDFXStarScoreStaking, ERC20Helper, ReentrancyGuard, Initializable {
+    uint256 public constant stakeLifecycleVersion = 2;
     uint256 private constant PRECISION = 1e12;
 
     address public factory;
@@ -38,6 +39,7 @@ contract DFXStarScoreStaking is IPool, IDFXStarScoreStaking, ERC20Helper, Reentr
 
     string public constant name = "DFXStar Score Staking";
 
+    event StakeCleared(address indexed user, uint256 amount);
     event Deposited(address indexed user, uint256 amount, address indexed admin);
     event InjectedRewards(address indexed injector, uint256 amount, uint256 totalStaked);
     event ClaimedExternalRewards(address indexed user, uint256 amount);
@@ -64,6 +66,21 @@ contract DFXStarScoreStaking is IPool, IDFXStarScoreStaking, ERC20Helper, Reentr
         // Factory admin list no longer gates deposits.
         require(msg.sender == world, "Not world");
 
+        _setStake(user, userStakes[user] + amount);
+        _refundEthToUser();
+        emit Deposited(user, amount, msg.sender);
+    }
+
+    /// @notice Remove a player's weight without forfeiting either accrued reward balance.
+    function clearStakeFromGame(address user) external override nonReentrant {
+        require(msg.sender == world, "Not world");
+        uint256 amount = userStakes[user];
+        if (amount == 0) return;
+        _setStake(user, 0);
+        emit StakeCleared(user, amount);
+    }
+
+    function _setStake(address user, uint256 newStake) private {
         _updateExternalRewards(user);
 
         ICommunity rewardCommunity = ICommunity(community);
@@ -77,17 +94,11 @@ contract DFXStarScoreStaking is IPool, IDFXStarScoreStaking, ERC20Helper, Reentr
             if (pending != 0) rewardCommunity.appendUserReward(user, pending);
         }
 
-        uint256 newStake = previousStake + amount;
         userStakes[user] = newStake;
-        totalStaked += amount;
+        totalStaked = totalStaked - previousStake + newStake;
 
         userExternalDebt[user] = (newStake * externalAccPerShare) / PRECISION;
         rewardCommunity.setUserDebt(user, (newStake * communityShareAcc) / PRECISION);
-
-        // Pool has no ETH withdraw path; sweep residual native balance to tx.origin.
-        _refundEthToUser();
-
-        emit Deposited(user, amount, msg.sender);
     }
 
     function injectRewards(uint256 amount) external payable override nonReentrant {

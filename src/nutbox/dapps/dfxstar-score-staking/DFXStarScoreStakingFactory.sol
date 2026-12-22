@@ -18,6 +18,7 @@ import "@openzeppelin/contracts/access/Ownable2Step.sol";
  * isAdmin on this factory is kept for owner bookkeeping; it no longer gates deposits.
  */
 contract DFXStarScoreStakingFactory is IPoolFactory, Ownable2Step {
+    uint256 public constant stakeLifecycleVersion = 2;
     address public immutable communityFactory;
     address public immutable poolTemplate;
 

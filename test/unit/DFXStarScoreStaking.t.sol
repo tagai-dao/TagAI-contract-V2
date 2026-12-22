@@ -37,6 +37,7 @@ contract DFXStarScoreStakingTest is Test {
     address public user2;
     address public injector;
 
+    uint256 private rewardStart;
     uint256 constant TOTAL_SUPPLY = 1_000_000_000 ether;
 
     function setUp() public {
@@ -137,7 +138,7 @@ contract DFXStarScoreStakingTest is Test {
     function test_depositFromGame_preservesEarnedCommunityRewardsOnRepeatedTopUp() public {
         _startCommunityRewards();
 
-        vm.warp(11 hours);
+        vm.warp(rewardStart + 1 hours);
         uint256 earned = pool.getPendingCommunityRewards(user1);
         assertEq(earned, 1000 ether);
 
@@ -156,13 +157,13 @@ contract DFXStarScoreStakingTest is Test {
     function test_depositFromGame_allocatesPastRewardsBeforeNewStake() public {
         _startCommunityRewards();
 
-        vm.warp(11 hours);
+        vm.warp(rewardStart + 1 hours);
         vm.prank(world);
         pool.depositFromGame(user2, 1000);
         assertEq(pool.getPendingCommunityRewards(user1), 1000 ether);
         assertEq(pool.getPendingCommunityRewards(user2), 0);
 
-        vm.warp(12 hours);
+        vm.warp(rewardStart + 2 hours);
         assertEq(pool.getPendingCommunityRewards(user1), 1500 ether);
         assertEq(pool.getPendingCommunityRewards(user2), 500 ether);
     }
@@ -178,6 +179,58 @@ contract DFXStarScoreStakingTest is Test {
         assertEq(user1.balance, playerBalance + 0.001 ether);
         assertEq(pool.getUserStakedAmount(user1), 1000);
         assertEq(address(pool).balance, 0);
+    }
+
+    function test_clearStake_onlyWorldAndIdempotent() public {
+        assertEq(pool.stakeLifecycleVersion(), 2);
+        vm.prank(world);
+        pool.depositFromGame(user1, 1000);
+        vm.expectRevert("Not world");
+        pool.clearStakeFromGame(user1);
+        assertEq(pool.getUserStakedAmount(user1), 1000);
+        vm.startPrank(world);
+        vm.expectEmit(true, false, false, true, address(pool));
+        emit DFXStarScoreStaking.StakeCleared(user1, 1000);
+        pool.clearStakeFromGame(user1);
+        pool.clearStakeFromGame(user1);
+        vm.stopPrank();
+        assertEq(pool.getTotalStakedAmount(), 0);
+        assertEq(pool.getUserStakedAmount(user1), 0);
+    }
+
+    function test_clearStake_preservesRewardsAndExcludesGapOnRestake() public {
+        _startCommunityRewards();
+        vm.warp(rewardStart + 1 hours);
+        token.approve(address(pool), 60 ether);
+        pool.injectRewards(10 ether);
+        vm.prank(world);
+        pool.clearStakeFromGame(user1);
+        assertEq(pool.getPendingCommunityRewards(user1), 1000 ether);
+        assertEq(pool.getPendingExternalRewards(user1), 10 ether);
+        assertEq(community.getUserDebt(address(pool), user1), 0);
+        vm.prank(world);
+        pool.depositFromGame(user2, 1000);
+        pool.injectRewards(20 ether);
+        vm.warp(rewardStart + 2 hours);
+        vm.prank(world);
+        pool.depositFromGame(user1, 1000);
+        assertEq(pool.getTotalStakedAmount(), 2000);
+        assertEq(pool.getPendingCommunityRewards(user1), 1000 ether);
+        assertEq(pool.getPendingExternalRewards(user1), 10 ether);
+        pool.injectRewards(30 ether);
+        vm.warp(rewardStart + 3 hours);
+        vm.prank(world);
+        pool.clearStakeFromGame(user1);
+        assertEq(pool.getTotalStakedAmount(), 1000);
+        assertEq(pool.getPendingExternalRewards(user2), 35 ether);
+        assertEq(pool.getPendingCommunityRewards(user2), 1500 ether);
+        vm.startPrank(user1);
+        pool.claimExternalRewards();
+        community.withdrawPoolsRewards(_poolAddresses());
+        vm.stopPrank();
+        assertEq(token.balanceOf(user1), 1525 ether);
+        assertEq(pool.getPendingExternalRewards(user1), 0);
+        assertEq(pool.getPendingCommunityRewards(user1), 0);
     }
 
     // ============ createPool meta Tests ============
@@ -429,7 +482,9 @@ contract DFXStarScoreStakingTest is Test {
     }
 
     function _startCommunityRewards() private {
-        vm.warp(10 hours);
+        // Advance to a fresh hour even when the fixture starts at a real fork timestamp.
+        rewardStart = (block.timestamp / 1 hours + 1) * 1 hours;
+        vm.warp(rewardStart);
         token.approve(address(calculator), 168_000 ether);
         calculator.inject(address(community), 168_000 ether);
         vm.prank(world);
