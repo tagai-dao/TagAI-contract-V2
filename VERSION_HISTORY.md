@@ -2,6 +2,12 @@
 
 本文档记录正式发布版本的源码提交、链上地址和部署批次，用于确认某一组线上合约对应的源码。
 
+## 2026-12-29 — DFXStar 工厂 V3、矿池模板 V2
+
+[工厂](https://bscscan.com/address/0xca4F83fC1964545c3e8D658F5fa213e6428c0feE#code)和[模板](https://bscscan.com/address/0x3cC5d28812D3f34d491789C0D26cc86fCFeE9EA8#code)均已部署并通过源码验证。支持新 World 授权和质押清除后的奖励结算。新工厂待 Committee 授权，旧版许可保留。
+
+[部署说明](docs/DFXStarWorldConsent.md) · [交易记录](deployments/56/dfxstar-factory-v3.json) · [多签文件](deployments/56/dfxstar-factory-v3.safe.json)
+
 ## 2026-11-27 — DFXStar Score Staking V19.3（已部署并验证，待 Committee 白名单）
 
 - 相对 V19.2：`depositFromGame` 加仓前先按旧仓位结算社区奖励并固化 pending；合约 ETH 余额退款改为 `tx.origin`（避免 World/中间合约吞退款）。工厂仍为 World 绑定建池模型。

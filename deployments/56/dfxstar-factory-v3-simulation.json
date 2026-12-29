@@ -1,0 +1,16 @@
+{
+  "sourceChain": 56,
+  "sourceBlock": 142149908,
+  "sourceHash": "0x2cfe4fe8eb045dfc14e5a6a6df4f2b19298a2de32954497414f478c015a5b52d",
+  "execution": "Local Anvil fork, Committee call from impersonated Safe, no real signatures or submission",
+  "safe": "0x871fb7006C5964B21695Ba20006021777A26146C",
+  "committee": "0xe10F967DD356504EDB731612789D0D0f0ba2929f",
+  "factory": "0xca4F83fC1964545c3e8D658F5fa213e6428c0feE",
+  "threshold": 2,
+  "owners": 3,
+  "before": false,
+  "after": true,
+  "previousFactoryKept": true,
+  "gasUsed": 47223,
+  "snapshotRestored": true
+}

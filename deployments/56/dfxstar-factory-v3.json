@@ -1,0 +1,73 @@
+{
+  "chainId": 56,
+  "sourceCommit": "22d5336319c42c93b3dd8246f81449a51975e937",
+  "status": "deployed-verified-pending-committee",
+  "DFXStarScoreStakingFactory": "0xca4F83fC1964545c3e8D658F5fa213e6428c0feE",
+  "DFXStarScoreStakingTemplate": "0x3cC5d28812D3f34d491789C0D26cc86fCFeE9EA8",
+  "stakeLifecycleVersion": {
+    "factory": 3,
+    "template": 2
+  },
+  "CommunityFactory": "0x5597e814399906095ecaA5769A40394F58E5E0Cf",
+  "Committee": "0xe10F967DD356504EDB731612789D0D0f0ba2929f",
+  "owner": "0x78C2aF38330C5b41Ae7946A313e43cDCEEaf8611",
+  "pendingOwner": "0x0000000000000000000000000000000000000000",
+  "deployment": {
+    "transactionHash": "0x0ba0f2673f254a71b39f113995c8fad2d644ac5f534ac66696832529e2ff6108",
+    "block": 142149715,
+    "blockHash": "0x2d554bb347deb958fffa6641c6596de64db95fd65dc90f09cf6d05dcc2c72638",
+    "deployedAt": "2026-12-29T09:12:09.000Z",
+    "deployer": "0x78C2aF38330C5b41Ae7946A313e43cDCEEaf8611",
+    "nonce": 1140,
+    "valueWei": "0",
+    "gasUsed": 2112344,
+    "gasPriceWei": "50000000",
+    "feeBNB": "0.0001056172",
+    "initCodeHash": "0xc4aca3599aa9a41b990d4662adc6b8a356f142b16046757ce201ff3c601b0d54"
+  },
+  "compiler": {
+    "version": "0.8.26+commit.8a97fa7a",
+    "viaIR": true,
+    "runs": 100,
+    "evmVersion": "cancun",
+    "openzeppelin": "4.9.6",
+    "standardInput": "dfxstar-factory-v3.standard-json.json",
+    "sha256": "3fa6fbab48e3ec429f80a7a2f1e3dd286ce71270f119325b0b46ebd1e44abef3"
+  },
+  "verification": {
+    "factory": {
+      "name": "DFXStarScoreStakingFactory",
+      "address": "0xca4F83fC1964545c3e8D658F5fa213e6428c0feE",
+      "verification": "Pass - Verified",
+      "explorer": "https://bscscan.com/address/0xca4F83fC1964545c3e8D658F5fa213e6428c0feE#code",
+      "constructorArguments": "0000000000000000000000005597e814399906095ecaa5769a40394f58e5e0cf",
+      "runtimeCodeKeccak256": "0xb3b867d8e945a10462801ac59a1156e0855f08d794ee041c785c0b6c481b3aca"
+    },
+    "template": {
+      "name": "DFXStarScoreStaking",
+      "address": "0x3cC5d28812D3f34d491789C0D26cc86fCFeE9EA8",
+      "verification": "Pass - Verified",
+      "explorer": "https://bscscan.com/address/0x3cC5d28812D3f34d491789C0D26cc86fCFeE9EA8#code",
+      "constructorArguments": "",
+      "runtimeCodeKeccak256": "0xcc634846fb09baafdb2c958342e2a58b923640693e19289eeba9c78f3f1988f0"
+    }
+  },
+  "committeeSnapshot": {
+    "blockNumber": 142150318,
+    "hash": "0xd43523b06d184fc5c0d51930193ae61f2984d8cdc963a95b55b3beeda4941ac0",
+    "owner": "0x871fb7006C5964B21695Ba20006021777A26146C",
+    "threshold": 2,
+    "signers": 3,
+    "factoryApproved": false,
+    "previousFactoryApproved": true
+  },
+  "activation": {
+    "file": "dfxstar-factory-v3.safe.json",
+    "sha256": "e6012ed751b0f825848ac25a464a2b47b7f0e8ade554f4be32e35ad499dba682",
+    "simulation": "dfxstar-factory-v3-simulation.json",
+    "call": "adminAddContract(address)",
+    "calldata": "0x54a7d6b1000000000000000000000000ca4f83fc1964545c3e8d658f5fa213e6428c0fee",
+    "valueWei": "0",
+    "submitted": false
+  }
+}

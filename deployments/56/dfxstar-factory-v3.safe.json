@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "chainId": "56",
+  "createdAt": 1798535692762,
+  "meta": {
+    "name": "Approve DFXStar factory v3 on BSC",
+    "description": "Committee.adminAddContract for the DFXStar score staking factory v3. Existing permissions remain unchanged.",
+    "txBuilderVersion": "1.18.0",
+    "createdFromSafeAddress": "0x871fb7006C5964B21695Ba20006021777A26146C",
+    "createdFromOwnerAddress": ""
+  },
+  "transactions": [
+    {
+      "to": "0xe10F967DD356504EDB731612789D0D0f0ba2929f",
+      "value": "0",
+      "data": "0x54a7d6b1000000000000000000000000ca4f83fc1964545c3e8d658f5fa213e6428c0fee",
+      "contractMethod": null,
+      "contractInputsValues": null
+    }
+  ]
+}
